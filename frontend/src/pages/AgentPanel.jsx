@@ -42,6 +42,7 @@ export default function AgentPanel() {
     try {
       const data = await api(`/parcels/${id}/status`, { token, method: 'PATCH', body: JSON.stringify({ status }) });
       setParcels(curr => curr.map(p => (p._id === data.parcel._id ? { ...p, status: data.parcel.status } : p)));
+      if (NEXT_STATUS[data.parcel.status]) setStatus(NEXT_STATUS[data.parcel.status]);
       setMessage(`${data.parcel.trackingId}: ${data.parcel.status}`);
     } catch (err) {
       if (err.status === 401) { logout(); navigate('/'); }
@@ -58,7 +59,12 @@ export default function AgentPanel() {
       <p className="muted">Move every delivery one step closer.</p>
       <form className="form-panel agent-form" onSubmit={update}>
         <h2>Update parcel status</h2>
-        <label>Parcel database ID<input required value={id} onChange={e => setId(e.target.value)} placeholder="24-character MongoDB ID" /></label>
+        <label>Parcel database ID<input required value={id} onChange={e => {
+          const val = e.target.value;
+          setId(val);
+          const match = parcels.find(p => p._id === val.trim());
+          if (match && NEXT_STATUS[match.status]) setStatus(NEXT_STATUS[match.status]);
+        }} placeholder="24-character MongoDB ID" /></label>
         <label>Next status<select value={status} onChange={e => setStatus(e.target.value)}><option>in-transit</option><option>out-for-delivery</option><option>delivered</option></select></label>
         <p className="muted">Only the next forward step is allowed.</p>
         <button className="primary" disabled={busy}>{busy ? 'Updating…' : 'Update status →'}</button>
