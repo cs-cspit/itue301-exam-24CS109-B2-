@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const NodeCache = require('node-cache');
 const Customer = require('./models/Customer');
 const Hub = require('./models/Hub');
@@ -32,6 +32,36 @@ router.post('/auth/login', run(async (req, res) => {
   if (!customer || !(await bcrypt.compare(password, customer.password))) return fail(res, 401, 'Invalid email or password');
   const token = jwt.sign({ id: customer.id, role: customer.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
   res.json({ success: true, token, customer: { id: customer.id, name: customer.name, email: customer.email, role: customer.role } });
+}));
+router.post('/auth/forgot-password', run(async (req, res) => {
+  const { email } = req.body;
+  if (typeof email !== 'string' || !email.trim()) return fail(res, 400, 'Email is required');
+  const customer = await Customer.findOne({ email: email.trim().toLowerCase() });
+  let mailPreview;
+  if (customer) {
+    const resetToken = randomBytes(16).toString('hex');
+    customer.resetTokenHash = createHash('sha256').update(resetToken).digest('hex');
+    customer.resetTokenExpires = new Date(Date.now() + 15 * 60 * 1000);
+    await customer.save();
+    const origin = process.env.FRONTEND_URL || req.headers.origin || 'http://localhost:5173';
+    const resetUrl = `${origin}/forgot-password?token=${resetToken}`;
+    events.emit('password-reset-requested', { email: customer.email, name: customer.name, resetToken, resetUrl });
+    if (process.env.NODE_ENV !== 'production') mailPreview = { to: customer.email, token: resetToken, resetUrl };
+  }
+  res.json({ success: true, message: 'If that email is registered, a password reset mail has been sent.', ...(mailPreview && { mailPreview }) });
+}));
+router.post('/auth/reset-password', run(async (req, res) => {
+  const { token, password } = req.body;
+  if (typeof token !== 'string' || !token.trim()) return fail(res, 400, 'Reset token is required');
+  if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) return fail(res, 400, 'Password must be 8–72 bytes');
+  const resetTokenHash = createHash('sha256').update(token.trim()).digest('hex');
+  const customer = await Customer.findOne({ resetTokenHash, resetTokenExpires: { $gt: new Date() } }).select('+resetTokenHash +resetTokenExpires');
+  if (!customer) return fail(res, 400, 'Invalid or expired reset token');
+  customer.password = await bcrypt.hash(password, 12);
+  customer.resetTokenHash = undefined;
+  customer.resetTokenExpires = undefined;
+  await customer.save();
+  res.json({ success: true, message: 'Password reset successful. You can now sign in.' });
 }));
 router.get('/hubs', run(async (req, res) => {
   let hubs = cache.get('hubs:all');

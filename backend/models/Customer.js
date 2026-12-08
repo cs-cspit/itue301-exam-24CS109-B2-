@@ -4,6 +4,8 @@ const schema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
   password: { type: String, required: true, select: false },
   phone: String,
-  role: { type: String, enum: ['customer', 'agent', 'admin'], default: 'customer' }
+  role: { type: String, enum: ['customer', 'agent', 'admin'], default: 'customer' },
+  resetTokenHash: { type: String, select: false },
+  resetTokenExpires: { type: Date, select: false }
 }, { timestamps: true, collection: 'Customer' });
 module.exports = mongoose.model('Customer', schema);
