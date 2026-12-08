@@ -18,6 +18,7 @@ app.use(require('./middleware/requestLogger'));
 app.use(express.json());
 app.use(cors({ exposedHeaders: ['X-Cache'] }));
 const router = express.Router();
+router.get('/health', (req, res) => res.json({ success: true, status: 'ok' }));
 router.post('/auth/register', run(async (req, res) => {
   const { name, email, password, phone } = req.body;
   if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) return fail(res, 400, 'Password must be 8–72 bytes');
