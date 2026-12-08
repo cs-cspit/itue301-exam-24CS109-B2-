@@ -1,0 +1,5 @@
+import React from 'react';
+const colours = { booked: '#2563a6', 'in-transit': '#b15c0b', 'out-for-delivery': '#7541b0', delivered: '#287547', cancelled: '#666b72' };
+export default function ParcelCard({ trackingId, destinationCity, weightKg, serviceType, status, charge, onCancel }) {
+  return <article className="parcel-card"><div className="card-top"><span className="parcel-icon">▣</span><span className="status" style={{ color: colours[status], backgroundColor: `${colours[status]}14` }}><span>●</span> {status}</span></div><p className="eyebrow">TRACKING NUMBER</p><h3 className="tracking">{trackingId}</h3><div className="destination"><span>To</span><h2>{destinationCity}</h2></div><div className="details"><div><span>Weight</span><strong>{weightKg} kg</strong></div><div><span>Service</span><strong>{serviceType}</strong></div><div><span>Charge</span><strong>₹{charge}</strong></div></div><div className="card-bottom">{serviceType === 'express' ? <span className="express">↗ EXPRESS</span> : <span className="muted">Standard delivery</span>}{status === 'booked' && <button className="cancel" onClick={() => onCancel(trackingId)}>Cancel</button>}</div></article>;
+}
