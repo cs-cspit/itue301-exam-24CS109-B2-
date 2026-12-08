@@ -15,7 +15,9 @@ ITUE301 AWDF Practical Examination — Set A (Kashyap Nasit, 24CS109).
    npm install
    npm run seed
    ```
-4. To create an agent account, register via `POST /api/v1/auth/register` and promote the user in `mongosh`:
+4. Default test accounts (or register via `POST /api/v1/auth/register` and promote agent in `mongosh`):
+   - Customer: `kashyap@swiftparcel.in` / `Kashyap@123`
+   - Agent (`/agent` panel): `agent@swiftparcel.in` / `Agent@123`
    ```js
    use swiftparcel
    db.Customer.updateOne({ email: "agent@swiftparcel.in" }, { $set: { role: "agent" } })
@@ -49,7 +51,7 @@ Measured from `npm run build` before and after loading `AgentPanel` with `React.
 | Build | Main JS Bundle | Gzip Size | Lazy Chunk |
 |---|---|---|---|
 | Before `React.lazy` | `index-DX-gcElC.js` (`275.76 kB`) | `87.18 kB` | None |
-| After `React.lazy` | `index-BdhG3FT8.js` (`275.61 kB`) | `87.41 kB` | `AgentPanel-BVLBSSEz.js` (`1.47 kB` / `0.74 kB` gzip) |
+| After `React.lazy` | `index-DDVuXqhS.js` (`280.11 kB`) | `88.50 kB` | `AgentPanel-C6S_TFgr.js` (`1.47 kB` / `0.73 kB` gzip) |
 
 ## Cache Timing Table (Task 5)
 Measured for `GET /api/v1/hubs` across 3 `PATCH /api/v1/hubs/:id` invalidation cycles:
