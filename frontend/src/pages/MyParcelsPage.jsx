@@ -5,17 +5,18 @@ import { useAuth } from '../context/AuthContext';
 import ParcelCard from '../components/ParcelCard';
 export default function MyParcelsPage() {
   const [parcels, setParcels] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [filter, setFilter] = useState('All');
-  const { token, logout } = useAuth(), navigate = useNavigate();
+  const { token, role, logout } = useAuth(), navigate = useNavigate();
   useEffect(() => {
     let active = true;
     async function load() {
       setLoading(true); setError('');
-      try { const data = await api('/parcels/my', { token }); if (active) setParcels(data.parcels); }
+      const endpoint = role === 'agent' || role === 'admin' ? '/parcels' : '/parcels/my';
+      try { const data = await api(endpoint, { token }); if (active) setParcels(data.parcels); }
       catch (err) { if (!active) return; if (err.status === 401) { logout(); navigate('/'); } else setError('Unable to load your parcels. Please try again.'); }
       finally { if (active) setLoading(false); }
     }
     load(); return () => { active = false; };
-  }, [token]);
+  }, [token, role]);
   async function cancel(trackingId) {
     const parcel = parcels.find(item => item.trackingId === trackingId); setError('');
     try { const data = await api(`/parcels/${parcel._id}/cancel`, { token, method: 'PATCH' }); setParcels(current => current.map(item => item._id === parcel._id ? data.parcel : item)); }

@@ -86,6 +86,10 @@ router.post('/parcels', authGuard, authorize('customer'), require('./middleware/
   events.emit('parcel-booked', { trackingId: parcel.trackingId, destinationCity, email: customer.email });
   res.status(201).json({ success: true, parcel });
 }));
+router.get('/parcels', authGuard, authorize('agent', 'admin'), run(async (req, res) => {
+  const parcels = await Parcel.find().sort({ createdAt: -1 }).populate('originHubId', 'name city').populate('customerId', 'name email');
+  res.json({ success: true, parcels });
+}));
 router.get('/parcels/my', authGuard, authorize('customer'), run(async (req, res) => {
   const parcels = await Parcel.find({ customerId: req.user.id }).sort({ createdAt: -1 }).populate('originHubId', 'name city');
   res.json({ success: true, parcels });
